@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · Елагин Антон{% endblock %}
+
+{% block content %}
+    <section class="magic-section">
+      <div class="magic-gate">
+        <span class="gate-mark" aria-hidden="true">⚠</span>
+        <p class="eyebrow">Что-то пошло не так</p>
+        <h1 class="magic-title">{{ title }}</h1>
+        <p class="magic-lead">{{ message }}</p>
+        <a class="btn btn-brand" href="{{ url_for('magic') }}">Вернуться на страницу магии</a>
+      </div>
+    </section>
+{% endblock %}

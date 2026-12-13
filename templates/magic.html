@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Магия · Елагин Антон{% endblock %}
+{% block description %}Магическая страница: вход через Яндекс ID открывает персональный паспорт.{% endblock %}
+
+{% block content %}
+    <section class="magic-section">
+      {% if user %}
+        <p class="eyebrow">Доступ разрешён</p>
+        <h1 class="magic-title">Магический паспорт</h1>
+        <p class="magic-lead">
+          Здравствуйте, {{ user.name }}. Система признала вас и присвоила титул.
+        </p>
+
+        <article class="passport" aria-label="Магический паспорт">
+          <div class="passport-photo">
+            {% if user.avatar %}
+              <img src="{{ user.avatar }}" alt="Аватар {{ user.name }}" referrerpolicy="no-referrer">
+            {% else %}
+              <span class="passport-initials" aria-hidden="true">{{ user.name[:1] }}</span>
+            {% endif %}
+          </div>
+          <div class="passport-body">
+            <p class="passport-label">Владелец</p>
+            <p class="passport-name">{{ user.name }}</p>
+            <p class="passport-title">{{ title }}</p>
+            <dl class="passport-meta">
+              <div>
+                <dt>Выдан</dt>
+                <dd>{{ issued|ru_date }}</dd>
+              </div>
+              <div>
+                <dt>Номер</dt>
+                <dd>{{ number }}</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="passport-sigil" aria-hidden="true">{{ sigil|safe }}</div>
+        </article>
+
+        <div class="magic-actions">
+          <button id="another-title" class="btn btn-brand" type="button">Другой титул</button>
+          <a class="btn btn-ghost" href="{{ url_for('magic_card', seed=seed) }}">Скачать SVG</a>
+          <a class="btn btn-ghost" href="{{ url_for('logout') }}">Выйти</a>
+        </div>
+      {% else %}
+        <div class="magic-gate">
+          <span class="gate-mark" aria-hidden="true">✦</span>
+          <p class="eyebrow">Закрытая страница</p>
+          <h1 class="magic-title">Страница под магией</h1>
+          <p class="magic-lead">
+            Здесь появляется персональный магический паспорт — но только после
+            входа через Яндекс ID. Никаких паролей: подтверждение проходит на
+            стороне Яндекса.
+          </p>
+          <a class="btn btn-brand btn-magic-login" href="{{ url_for('yandex_login') }}">
+            Войти через Яндекс ID <span aria-hidden="true">✦</span>
+          </a>
+          {% if not configured %}
+            <p class="magic-note">
+              Приложение Яндекса ещё не настроено: задайте
+              <code>YANDEX_CLIENT_ID</code> и <code>YANDEX_CLIENT_SECRET</code>
+              в файле <code>.env</code>.
+            </p>
+          {% endif %}
+          <p class="magic-note magic-note-fine">
+            Сайт получает только имя и аватар. Пароль и почта остаются у Яндекса.
+          </p>
+        </div>
+      {% endif %}
+    </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/magic.js') }}"></script>
+{% endblock %}

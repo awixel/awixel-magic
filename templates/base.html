@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block description %}Елагин Антон Алексеевич — студент математико-механического факультета СПбГУ, направление «Программная инженерия». Системное программирование, проект Embox и контакты.{% endblock %}">
+  <title>{% block title %}Елагин Антон Алексеевич{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body id="top">
+  <a class="visually-hidden-focusable skip-link" href="#main">К содержанию</a>
+
+  <header class="site-header">
+    <nav class="container topbar" aria-label="Основная навигация">
+      <a class="brand" href="{{ url_for('index') }}">Елагин Антон</a>
+      <div class="menu">
+        <a href="{{ url_for('index') }}#about">Обо мне</a>
+        <a href="{{ url_for('index') }}#interests">Интересы</a>
+        <a href="{{ url_for('index') }}#projects">Проекты</a>
+        <a href="{{ url_for('magic') }}" class="menu-magic">Магия</a>
+      </div>
+      <div class="controls">
+        <label class="accent-picker">
+          <span class="visually-hidden">Цветовая тема</span>
+          <select id="accent-select">
+            <option value="azure">Лазурь</option>
+            <option value="indigo">Индиго</option>
+            <option value="teal">Бирюза</option>
+          </select>
+        </label>
+        <button id="theme-toggle" class="btn theme-toggle" type="button" hidden>
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span id="theme-label">Тёмная тема</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="container footer">
+    <span class="footer-note">Flask · Bootstrap · магия</span>
+    <a class="text-link" href="#top">Наверх <span aria-hidden="true">↑</span></a>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
