@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import math
+import mimetypes
 import os
 import secrets
 from datetime import date
@@ -18,13 +19,19 @@ from flask import (
     url_for,
 )
 from flask import abort
+from flask_compress import Compress
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 load_dotenv()
 
+mimetypes.add_type("application/wasm", ".wasm")
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("application/octet-stream", ".task")
+
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+Compress(app)
 
 YANDEX_CLIENT_ID = os.environ.get("YANDEX_CLIENT_ID", "")
 YANDEX_CLIENT_SECRET = os.environ.get("YANDEX_CLIENT_SECRET", "")

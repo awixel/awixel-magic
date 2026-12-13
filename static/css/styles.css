@@ -610,3 +610,112 @@ h1 { font-size: clamp(3.2rem, 8vw, 6.4rem); line-height: .95; margin: 0 0 1.4rem
   .passport { grid-template-columns: auto 1fr; }
   .passport-sigil { display: none; }
 }
+
+.mirror {
+  display: grid;
+  gap: 1.2rem;
+}
+.mirror-head .magic-lead { max-width: 58ch; }
+
+.mirror-stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 1.2rem;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #1b2634, #070c12 72%);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.mirror-video {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0;
+  transition: opacity .45s ease;
+}
+.mirror-stage.is-live .mirror-video { opacity: 1; }
+
+.mirror-fireworks {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mirror-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .9rem;
+  padding: 1.4rem;
+  text-align: center;
+  background: radial-gradient(circle at 50% 45%, rgb(6 12 20 / 35%), rgb(6 12 20 / 62%));
+}
+.mirror-status {
+  margin: 0;
+  max-width: 34ch;
+  font-size: .92rem;
+  color: #cfdae8;
+}
+
+.mirror-badge {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  padding: .28rem .65rem;
+  border-radius: 999px;
+  font: .68rem ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #bff2cd;
+  background: rgb(14 34 22 / 72%);
+  border: 1px solid rgb(140 230 170 / 32%);
+  backdrop-filter: blur(6px);
+}
+
+.mirror-stage.is-burst::after {
+  content: "";
+  z-index: 5;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 52%, rgb(255 255 255 / 42%), transparent 62%);
+  animation: mirror-flash 520ms ease-out both;
+}
+
+.reward {
+  margin-top: 2.2rem;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity .5s ease, transform .5s ease;
+}
+.reward.is-shown {
+  opacity: 1;
+  transform: none;
+}
+.magic-title-small { font-size: clamp(1.25rem, 1rem + .9vw, 1.75rem); }
+
+@keyframes mirror-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward { transition: none; }
+  .mirror-stage.is-burst::after { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .mirror-stage { aspect-ratio: 3 / 4; }
+}
