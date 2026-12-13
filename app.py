@@ -154,7 +154,7 @@ def build_card_svg(user: dict, title: str, issued: str, seed: str) -> str:
   <rect width="640" height="400" rx="24" fill="url(#bg)"/>
   <rect x="8" y="8" width="624" height="384" rx="18" fill="none" stroke="#2f6fb5" stroke-opacity=".55"/>
   {avatar_markup}
-  <text x="204" y="86" fill="#8ab4e8" font-size="13" letter-spacing="3" font-family="ui-monospace, monospace">МАГИЧЕСКИЙ ПАСПОРТ</text>
+  <text x="204" y="86" fill="#8ab4e8" font-size="13" letter-spacing="3" font-family="ui-monospace, monospace">ЛИЧНАЯ КАРТОЧКА</text>
   <text x="204" y="136" fill="#eef4fb" font-size="36" font-weight="700" font-family="system-ui, sans-serif">{user['name']}</text>
   <text x="204" y="176" fill="#8ab4e8" font-size="20" font-family="system-ui, sans-serif">{title}</text>
   <line x1="204" y1="206" x2="600" y2="206" stroke="#2a3a4f"/>
@@ -208,7 +208,7 @@ def magic_card():
     return Response(
         svg,
         mimetype="image/svg+xml",
-        headers={"Content-Disposition": 'attachment; filename="magic-passport.svg"'},
+        headers={"Content-Disposition": 'attachment; filename="magic-card.svg"'},
     )
 
 

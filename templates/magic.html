@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 
 {% block title %}Магия · Елагин Антон{% endblock %}
-{% block description %}Магическая страница: вход через Яндекс ID открывает персональный паспорт.{% endblock %}
+{% block description %}Магия: вход через Яндекс ID открывает кое-что прикольное.{% endblock %}
 
 {% block content %}
     <section class="magic-section">
       {% if user %}
         <p class="eyebrow">Доступ разрешён</p>
-        <h1 class="magic-title">Магический паспорт</h1>
+        <h1 class="magic-title">Вот и прикольное</h1>
         <p class="magic-lead">
           Здравствуйте, {{ user.name }}. Система признала вас и присвоила титул.
         </p>
 
-        <article class="passport" aria-label="Магический паспорт">
+        <article class="passport" aria-label="Ваша карточка">
           <div class="passport-photo">
             {% if user.avatar %}
               <img src="{{ user.avatar }}" alt="Аватар {{ user.name }}" referrerpolicy="no-referrer">
@@ -46,12 +46,9 @@
       {% else %}
         <div class="magic-gate">
           <span class="gate-mark" aria-hidden="true">✦</span>
-          <p class="eyebrow">Закрытая страница</p>
-          <h1 class="magic-title">Страница под магией</h1>
+          <h1 class="magic-title">Магия</h1>
           <p class="magic-lead">
-            Здесь появляется персональный магический паспорт — но только после
-            входа через Яндекс ID. Никаких паролей: подтверждение проходит на
-            стороне Яндекса.
+            Войдите через Яндекс ID, чтобы увидеть кое-что прикольное.
           </p>
           <a class="btn btn-brand btn-magic-login" href="{{ url_for('yandex_login') }}">
             Войти через Яндекс ID <span aria-hidden="true">✦</span>
@@ -63,9 +60,6 @@
               в файле <code>.env</code>.
             </p>
           {% endif %}
-          <p class="magic-note magic-note-fine">
-            Сайт получает только имя и аватар. Пароль и почта остаются у Яндекса.
-          </p>
         </div>
       {% endif %}
     </section>
