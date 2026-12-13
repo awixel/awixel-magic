@@ -16,45 +16,65 @@
   var source = root.getAttribute("data-src");
 
   var DEG = Math.PI / 180;
-  var DEFAULT_YAW = -0.42;
-  var DEFAULT_PITCH = 0.55;
-  var MIN_PITCH = -0.15;
-  var MAX_PITCH = 1.38;
-  var HOVER_RADIUS = 18;
+  var DEFAULT_FOV = 90;
+  var MIN_FOV = 35;
+  var MAX_FOV = 140;
+  var MAX_ALT = 84 * DEG;
+  var HOVER_RADIUS = 16;
 
   var stars = [];
+  var starsVec = null;
   var drawOrder = [];
+  var starKey = null;
+  var brightIds = [];
+  var TAU = Math.PI * 2;
   var constellations = [];
-  var ready = false;
-  var failed = false;
+  var grid = [];
 
+  var ready = false;
   var width = 0;
   var height = 0;
   var dpr = 1;
   var cx = 0;
   var cy = 0;
-  var radius = 0;
-  var zoom = 1;
-  var zoomTarget = 1;
+  var focal = 1;
 
-  var yaw = DEFAULT_YAW;
-  var pitch = DEFAULT_PITCH;
+  var camX = 1;
+  var camY = 0;
+  var camZ = 0;
+  var fov = DEFAULT_FOV;
+  var fovTarget = DEFAULT_FOV;
+
+  var rightX = 0;
+  var rightY = 1;
+  var rightZ = 0;
+  var upX = 0;
+  var upY = 0;
+  var upZ = 1;
+
+  var projX = null;
+  var projY = null;
+  var projZ = null;
 
   var pointerX = -1;
   var pointerY = -1;
   var dragging = false;
-  var activePointer = null;
-  var lastPointerX = 0;
-  var lastPointerY = 0;
-  var velocityX = 0;
-  var velocityY = 0;
-  var lastInteractionAt = 0;
-
+  var dragPointer = null;
+  var lastX = 0;
+  var lastY = 0;
+  var speedX = 0;
+  var speedY = 0;
   var hovered = null;
   var hoveredLabel = "";
-  var projX = [];
-  var projY = [];
-  var projZ = [];
+
+  function clamp(value, min, max) {
+    return value < min ? min : value > max ? max : value;
+  }
+
+  function normalize(x, y, z) {
+    var len = Math.sqrt(x * x + y * y + z * z) || 1;
+    return { x: x / len, y: y / len, z: z / len };
+  }
 
   function resize() {
     var rect = canvas.getBoundingClientRect();
@@ -66,32 +86,98 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx = width / 2;
     cy = height / 2;
-    radius = Math.min(width, height) * 0.46 * zoom;
+    updateFocal();
   }
 
-  if (window.ResizeObserver) {
-    new ResizeObserver(function () {
-      resize();
-    }).observe(canvas);
+  function updateFocal() {
+    focal = cy / Math.tan((fov * DEG) / 2);
   }
-  window.addEventListener("resize", resize);
+
+  function updateBasis() {
+    var rx = -camY;
+    var ry = camX;
+    var rz = 0;
+    var len = Math.sqrt(rx * rx + ry * ry);
+    if (len < 1e-6) {
+      rx = 1;
+      ry = 0;
+      rz = 0;
+      len = 1;
+    }
+    rightX = rx / len;
+    rightY = ry / len;
+    rightZ = rz / len;
+
+    upX = camY * rightZ - camZ * rightY;
+    upY = camZ * rightX - camX * rightZ;
+    upZ = camX * rightY - camY * rightX;
+  }
+
+  function rotateCamera(axisX, axisY, axisZ, angle) {
+    var c = Math.cos(angle);
+    var s = Math.sin(angle);
+    var dot = camX * axisX + camY * axisY + camZ * axisZ;
+    var crossX = axisY * camZ - axisZ * camY;
+    var crossY = axisZ * camX - axisX * camZ;
+    var crossZ = axisX * camY - axisY * camX;
+    camX = camX * c + crossX * s + axisX * dot * (1 - c);
+    camY = camY * c + crossY * s + axisY * dot * (1 - c);
+    camZ = camZ * c + crossZ * s + axisZ * dot * (1 - c);
+    var norm = normalize(camX, camY, camZ);
+    camX = norm.x;
+    camY = norm.y;
+    camZ = norm.z;
+  }
+
+  function spinHorizontal(angle) {
+    rotateCamera(0, 0, 1, angle);
+  }
+
+  function spinVertical(angle) {
+    if (!angle) {
+      return;
+    }
+    var alt = Math.asin(clamp(camZ, -1, 1));
+    var next = clamp(alt + angle, -MAX_ALT, MAX_ALT);
+    var delta = next - alt;
+    if (delta) {
+      rotateCamera(rightX, rightY, rightZ, delta);
+    }
+  }
 
   function projectAll() {
-    var l0 = yaw * DEG;
-    var cp = Math.cos(pitch);
-    var sp = Math.sin(pitch);
+    updateBasis();
+    var invZ;
     for (var i = 0; i < stars.length; i++) {
-      var s = stars[i];
-      var l = s[0] * DEG + l0;
-      var b = s[1] * DEG;
-      var cb = Math.cos(b);
-      var sb = Math.sin(b);
-      var x = cb * Math.cos(l);
-      var y = cb * Math.sin(l);
-      projX[i] = cx + x * radius;
-      projY[i] = cy + (y * cp - sb * sp) * radius;
-      projZ[i] = y * sp + sb * cp;
+      var vx = starsVec[i * 3];
+      var vy = starsVec[i * 3 + 1];
+      var vz = starsVec[i * 3 + 2];
+      var z = vx * camX + vy * camY + vz * camZ;
+      if (z <= 0.02) {
+        projZ[i] = 0;
+        continue;
+      }
+      invZ = focal / z;
+      projX[i] = cx + (vx * rightX + vy * rightY + vz * rightZ) * invZ;
+      projY[i] = cy - (vx * upX + vy * upY + vz * upZ) * invZ;
+      projZ[i] = z;
     }
+  }
+
+  function projectPoint(lonDeg, latDeg) {
+    var lon = lonDeg * DEG;
+    var lat = latDeg * DEG;
+    var vx = Math.cos(lat) * Math.cos(lon);
+    var vy = Math.cos(lat) * Math.sin(lon);
+    var vz = Math.sin(lat);
+    var z = vx * camX + vy * camY + vz * camZ;
+    if (z <= 0.02) {
+      return null;
+    }
+    return {
+      x: cx + (vx * rightX + vy * rightY + vz * rightZ) * (focal / z),
+      y: cy - (vx * upX + vy * upY + vz * upZ) * (focal / z)
+    };
   }
 
   function distToSegment(px, py, x1, y1, x2, y2) {
@@ -100,12 +186,11 @@
     var len = dx * dx + dy * dy;
     var t = 0;
     if (len > 0) {
-      t = ((px - x1) * dx + (py - y1) * dy) / len;
-      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      t = clamp(((px - x1) * dx + (py - y1) * dy) / len, 0, 1);
     }
-    var dxp = px - (x1 + t * dx);
-    var dyp = py - (y1 + t * dy);
-    return Math.sqrt(dxp * dxp + dyp * dyp);
+    var ex = px - (x1 + t * dx);
+    var ey = py - (y1 + t * dy);
+    return Math.sqrt(ex * ex + ey * ey);
   }
 
   function hitTest() {
@@ -121,7 +206,7 @@
         for (var k = 1; k < line.length; k++) {
           var a = line[k - 1];
           var b = line[k];
-          if (projZ[a] <= 0.05 || projZ[b] <= 0.05) {
+          if (projZ[a] <= 0.15 || projZ[b] <= 0.15) {
             continue;
           }
           var d = distToSegment(pointerX, pointerY, projX[a], projY[a], projX[b], projY[b]);
@@ -135,56 +220,130 @@
     return best;
   }
 
-  function starRadius(mag, member) {
-    var r = 0.75 + (6.2 - mag) * 0.36;
-    if (member) {
-      r = r * 1.55 + 0.55;
-    }
-    return r < 0.6 ? 0.6 : r;
-  }
-
   function drawBackground() {
-    var grad = ctx.createRadialGradient(cx, cy * 0.9, radius * 0.1, cx, cy, Math.max(width, height) * 0.72);
-    grad.addColorStop(0, "#101c31");
-    grad.addColorStop(0.55, "#0a1120");
-    grad.addColorStop(1, "#04060b");
+    var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(width, height) * 0.85);
+    grad.addColorStop(0, "#0a1424");
+    grad.addColorStop(0.6, "#060b14");
+    grad.addColorStop(1, "#020408");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
   }
 
-  function drawStars() {
-    var t = performance.now() * 0.001;
-    for (var n = 0; n < drawOrder.length; n++) {
-      var i = drawOrder[n];
-      var depth = projZ[i];
-      if (depth <= 0.02) {
+  function polyline(points, alpha, color) {
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    var started = false;
+    for (var i = 0; i < points.length; i++) {
+      var p = points[i];
+      if (!p) {
+        started = false;
         continue;
       }
-      var s = stars[i];
-      var mag = s[2];
+      if (p.x < -2000 || p.y < -2000 || p.x > width + 2000 || p.y > height + 2000) {
+        started = false;
+        continue;
+      }
+      if (!started) {
+        ctx.moveTo(p.x, p.y);
+        started = true;
+      } else {
+        ctx.lineTo(p.x, p.y);
+      }
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGrid() {
+    ctx.lineWidth = 1;
+    for (var g = 0; g < grid.length; g++) {
+      var points = [];
+      var line = grid[g];
+      for (var i = 0; i < line.length; i++) {
+        points.push(projectPoint(line[i][0], line[i][1]));
+      }
+      polyline(points, g === 0 ? 0.16 : 0.07, "#7fa6d8");
+    }
+  }
+
+  function starRadius(mag, member) {
+    var r = 0.7 + (6.2 - mag) * 0.34;
+    if (member) {
+      r = r * 1.5 + 0.6;
+    }
+    return r < 0.55 ? 0.55 : r;
+  }
+
+  function bucketOf(radius) {
+    var b = Math.round(radius * 2);
+    return b < 1 ? 1 : b > 9 ? 9 : b;
+  }
+
+  function drawStars() {
+    var currentKey = -1;
+    var member;
+    var bucket;
+    var radius;
+    var n;
+    var i;
+
+    for (n = 0; n < drawOrder.length; n++) {
+      i = drawOrder[n];
+      if (projZ[i] <= 0.02) {
+        continue;
+      }
       if (hovered && hovered.memberMap[i]) {
         continue;
       }
-      var member = s[3] === 1;
-      var alpha = depth > 0.35 ? 1 : depth / 0.35;
-      alpha *= member ? 1 : 0.72;
-      if (mag < 2.2) {
-        alpha *= 0.94 + 0.06 * Math.sin(t * 1.6 + i);
-      }
-      var r = starRadius(mag, member);
-      ctx.globalAlpha = alpha;
-      if (mag < 1.6) {
-        var glow = ctx.createRadialGradient(projX[i], projY[i], 0, projX[i], projY[i], r * 4.5);
-        glow.addColorStop(0, "rgba(226,240,255,.55)");
-        glow.addColorStop(1, "rgba(226,240,255,0)");
-        ctx.fillStyle = glow;
+      var key = starKey[i];
+      if (key !== currentKey) {
+        if (currentKey >= 0) {
+          ctx.fill();
+        }
+        currentKey = key;
+        member = key >= 100;
+        bucket = key % 100;
+        radius = bucket / 2;
+        ctx.fillStyle = member ? "#f2f8ff" : "#c4d8f2";
+        ctx.globalAlpha = member ? 1 : 0.72;
         ctx.beginPath();
-        ctx.arc(projX[i], projY[i], r * 4.5, 0, Math.PI * 2);
-        ctx.fill();
       }
-      ctx.fillStyle = member ? "#f2f8ff" : "#c9dcf5";
+      radius = (key % 100) / 2;
+      ctx.moveTo(projX[i] + radius, projY[i]);
+      ctx.arc(projX[i], projY[i], radius, 0, TAU);
+    }
+    if (currentKey >= 0) {
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (!brightIds.length) {
+      return;
+    }
+    var t = performance.now() * 0.001;
+    for (n = 0; n < brightIds.length; n++) {
+      i = brightIds[n];
+      if (projZ[i] <= 0.02) {
+        continue;
+      }
+      if (hovered && hovered.memberMap[i]) {
+        continue;
+      }
+      var mag = stars[i][2];
+      var r = starRadius(mag, stars[i][3] === 1);
+      var alpha = 0.9 + 0.1 * Math.sin(t * 1.5 + i);
+      var glow = ctx.createRadialGradient(projX[i], projY[i], 0, projX[i], projY[i], r * 4.5);
+      glow.addColorStop(0, "rgba(220,236,255,.5)");
+      glow.addColorStop(1, "rgba(220,236,255,0)");
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(projX[i], projY[i], r, 0, Math.PI * 2);
+      ctx.arc(projX[i], projY[i], r * 4.5, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = stars[i][3] === 1 ? "#fbfdff" : "#dbe9fb";
+      ctx.beginPath();
+      ctx.arc(projX[i], projY[i], r, 0, TAU);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -192,22 +351,25 @@
 
   function drawHovered(con) {
     var ids = con.starIds;
+    var visible = 0;
     var sumX = 0;
     var sumY = 0;
-    var visible = 0;
     var i;
     var px = [];
     var py = [];
 
     for (i = 0; i < ids.length; i++) {
       var id = ids[i];
+      if (projZ[id] <= 0.15) {
+        px[i] = null;
+        py[i] = null;
+        continue;
+      }
       px[i] = projX[id];
       py[i] = projY[id];
-      if (projZ[id] > 0.05) {
-        sumX += projX[id];
-        sumY += projY[id];
-        visible++;
-      }
+      sumX += projX[id];
+      sumY += projY[id];
+      visible++;
     }
 
     if (!visible) {
@@ -216,32 +378,30 @@
 
     var gx = sumX / visible;
     var gy = sumY / visible;
-    var scale = 1.16;
+    var scale = 1.1;
 
     for (i = 0; i < ids.length; i++) {
+      if (px[i] === null) {
+        continue;
+      }
       px[i] = gx + (px[i] - gx) * scale;
       py[i] = gy + (py[i] - gy) * scale;
     }
 
-    var indexOf = con.starIndex;
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.shadowColor = "rgba(140, 190, 255, .85)";
-    ctx.shadowBlur = 14;
-    ctx.strokeStyle = "rgba(168, 208, 255, .95)";
-    ctx.lineWidth = 1.6;
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = "rgba(176, 214, 255, .95)";
+    ctx.lineWidth = 1.5;
     for (var li = 0; li < con.lines.length; li++) {
       var line = con.lines[li];
       ctx.beginPath();
       var started = false;
       for (var k = 0; k < line.length; k++) {
-        var pos = indexOf[line[k]];
-        if (pos === undefined) {
-          started = false;
-          continue;
-        }
-        if (projZ[line[k]] <= 0.05) {
+        var pos = con.starIndex[line[k]];
+        if (pos === undefined || px[pos] === null) {
           started = false;
           continue;
         }
@@ -257,20 +417,20 @@
     ctx.restore();
 
     for (i = 0; i < ids.length; i++) {
-      if (projZ[ids[i]] <= 0.02) {
+      if (px[i] === null) {
         continue;
       }
       var mag = stars[ids[i]][2];
-      var r = starRadius(mag, true) * 1.15;
+      var r = starRadius(mag, true) * 1.1;
       ctx.globalAlpha = 1;
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(px[i], py[i], r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 0.4;
+      ctx.globalAlpha = 0.35;
       ctx.fillStyle = "#9fc8ff";
       ctx.beginPath();
-      ctx.arc(px[i], py[i], r * 2.1, 0, Math.PI * 2);
+      ctx.arc(px[i], py[i], r * 2.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
@@ -289,130 +449,120 @@
       }
       return;
     }
-    var text = con.name;
-    if (hoveredLabel !== text) {
-      hoveredLabel = text;
-      labelEl.textContent = text;
+    if (hoveredLabel !== con.name) {
+      hoveredLabel = con.name;
+      labelEl.textContent = con.name;
     }
     var half = labelEl.offsetWidth / 2;
-    var x = Math.min(Math.max(anchor.x, half + 12), width - half - 12);
-    var y = Math.min(Math.max(anchor.y - 18, 28), height - 18);
+    var x = clamp(anchor.x, half + 14, width - half - 14);
+    var y = clamp(anchor.y - 22, 40, height - 20);
     labelEl.style.transform = "translate(-50%, -100%) translate(" + x + "px, " + y + "px)";
     labelEl.classList.add("is-visible");
   }
 
-  function frame(now) {
+  function frame() {
     requestAnimationFrame(frame);
     if (!ready) {
       return;
     }
 
-    zoom += (zoomTarget - zoom) * 0.12;
-    radius = Math.min(width, height) * 0.46 * zoom;
-
     if (!dragging) {
-      if (Math.abs(velocityX) > 0.00002 || Math.abs(velocityY) > 0.00002) {
-        yaw += velocityX;
-        pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch + velocityY));
-        velocityX *= 0.95;
-        velocityY *= 0.95;
-      } else if (!hovered && now - lastInteractionAt > 3200) {
-        yaw += 0.0008;
+      if (Math.abs(speedX) > 0.00002 || Math.abs(speedY) > 0.00002) {
+        spinHorizontal(speedX);
+        spinVertical(speedY);
+        speedX *= 0.94;
+        speedY *= 0.94;
       }
+    }
+
+    if (Math.abs(fov - fovTarget) > 0.05) {
+      fov += (fovTarget - fov) * 0.15;
+      updateFocal();
     }
 
     drawBackground();
     projectAll();
-
+    drawGrid();
     hovered = dragging ? hovered : hitTest();
     drawStars();
-
     var anchor = hovered ? drawHovered(hovered) : null;
     updateLabel(hovered, anchor);
   }
 
-  function onPointerDown(event) {
+  function pointerMove(event) {
+    var rect = canvas.getBoundingClientRect();
+    pointerX = event.clientX - rect.left;
+    pointerY = event.clientY - rect.top;
+  }
+
+  canvas.addEventListener("pointerdown", function (event) {
     if (event.button !== undefined && event.button !== 0) {
       return;
     }
     dragging = true;
-    activePointer = event.pointerId;
-    lastPointerX = event.clientX;
-    lastPointerY = event.clientY;
-    velocityX = 0;
-    velocityY = 0;
-    lastInteractionAt = performance.now();
+    dragPointer = event.pointerId;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    speedX = 0;
+    speedY = 0;
+    pointerMove(event);
     canvas.setPointerCapture(event.pointerId);
-  }
+    hideHint();
+  });
 
-  function onPointerMove(event) {
-    var rect = canvas.getBoundingClientRect();
-    pointerX = event.clientX - rect.left;
-    pointerY = event.clientY - rect.top;
-
+  canvas.addEventListener("pointermove", function (event) {
+    pointerMove(event);
     if (!dragging) {
       return;
     }
+    var dx = event.clientX - lastX;
+    var dy = event.clientY - lastY;
+    lastX = event.clientX;
+    lastY = event.clientY;
 
-    var dx = event.clientX - lastPointerX;
-    var dy = event.clientY - lastPointerY;
-    lastPointerX = event.clientX;
-    lastPointerY = event.clientY;
+    speedX = -dx * 0.00035;
+    speedY = dy * 0.0003;
+    spinHorizontal(-dx * 0.004);
+    spinVertical(dy * 0.003);
+  });
 
-    yaw -= dx * 0.005;
-    pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch + dy * 0.004));
-    velocityX = -dx * 0.00035;
-    velocityY = dy * 0.00028;
-    lastInteractionAt = performance.now();
-  }
-
-  function onPointerUp(event) {
+  function endDrag() {
     if (!dragging) {
       return;
     }
     dragging = false;
-    if (activePointer !== null && canvas.hasPointerCapture(activePointer)) {
-      canvas.releasePointerCapture(activePointer);
+    if (dragPointer !== null && canvas.hasPointerCapture(dragPointer)) {
+      canvas.releasePointerCapture(dragPointer);
     }
-    activePointer = null;
-    lastInteractionAt = performance.now();
+    dragPointer = null;
   }
 
-  function onPointerLeave() {
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("pointerleave", function () {
     pointerX = -1;
     pointerY = -1;
     hovered = null;
-  }
-
-  function setZoom(value) {
-    zoomTarget = Math.min(2.6, Math.max(0.7, value));
-    lastInteractionAt = performance.now();
-  }
-
-  function reset() {
-    yaw = DEFAULT_YAW;
-    pitch = DEFAULT_PITCH;
-    zoomTarget = 1;
-    velocityX = 0;
-    velocityY = 0;
-    lastInteractionAt = performance.now();
-  }
-
-  canvas.addEventListener("pointerdown", onPointerDown);
-  canvas.addEventListener("pointermove", onPointerMove);
-  canvas.addEventListener("pointerup", onPointerUp);
-  canvas.addEventListener("pointercancel", onPointerUp);
-  canvas.addEventListener("pointerleave", onPointerLeave);
-  canvas.addEventListener("dblclick", reset);
+  });
 
   canvas.addEventListener(
     "wheel",
     function (event) {
       event.preventDefault();
-      setZoom(zoomTarget * (event.deltaY > 0 ? 0.9 : 1.1));
+      fovTarget = clamp(fovTarget * (event.deltaY > 0 ? 1.1 : 0.9), MIN_FOV, MAX_FOV);
+      hideHint();
     },
     { passive: false }
   );
+
+  function resetView() {
+    setCamera(defaultTarget);
+    fovTarget = DEFAULT_FOV;
+    speedX = 0;
+    speedY = 0;
+  }
+
+  canvas.addEventListener("dblclick", resetView);
 
   var zoomIn = document.querySelector('[data-sky="zoom-in"]');
   var zoomOut = document.querySelector('[data-sky="zoom-out"]');
@@ -420,16 +570,16 @@
 
   if (zoomIn) {
     zoomIn.addEventListener("click", function () {
-      setZoom(zoomTarget * 1.25);
+      fovTarget = clamp(fovTarget * 0.85, MIN_FOV, MAX_FOV);
     });
   }
   if (zoomOut) {
     zoomOut.addEventListener("click", function () {
-      setZoom(zoomTarget / 1.25);
+      fovTarget = clamp(fovTarget / 0.85, MIN_FOV, MAX_FOV);
     });
   }
   if (resetBtn) {
-    resetBtn.addEventListener("click", reset);
+    resetBtn.addEventListener("click", resetView);
   }
 
   function hideHint() {
@@ -438,15 +588,62 @@
     }
   }
 
-  canvas.addEventListener("pointerdown", hideHint);
+  var defaultTarget = { x: 1, y: 0, z: 0 };
+
+  function setCamera(target) {
+    var n = normalize(target.x, target.y, target.z);
+    camX = n.x;
+    camY = n.y;
+    camZ = n.z;
+    updateBasis();
+  }
+
+  function buildGrid() {
+    grid = [];
+    var ra;
+    var dec;
+    for (ra = 0; ra < 360; ra += 30) {
+      var meridian = [];
+      for (dec = -80; dec <= 80; dec += 5) {
+        meridian.push([ra, dec]);
+      }
+      grid.push(meridian);
+    }
+    for (dec = -60; dec <= 60; dec += 30) {
+      var parallel = [];
+      for (ra = 0; ra <= 360; ra += 5) {
+        parallel.push([ra, dec]);
+      }
+      grid.push(parallel);
+    }
+    var equator = [];
+    for (ra = 0; ra <= 360; ra += 2) {
+      equator.push([ra, 0]);
+    }
+    grid.unshift(equator);
+  }
 
   function prepare(raw) {
     stars = raw.stars;
-    drawOrder = stars.map(function (_, i) {
-      return i;
-    });
+    starsVec = new Float64Array(stars.length * 3);
+    starKey = new Int16Array(stars.length);
+    drawOrder = [];
+    brightIds = [];
+    for (var i = 0; i < stars.length; i++) {
+      var lon = stars[i][0] * DEG;
+      var lat = stars[i][1] * DEG;
+      starsVec[i * 3] = Math.cos(lat) * Math.cos(lon);
+      starsVec[i * 3 + 1] = Math.cos(lat) * Math.sin(lon);
+      starsVec[i * 3 + 2] = Math.sin(lat);
+      var radius = starRadius(stars[i][2], stars[i][3] === 1);
+      starKey[i] = (stars[i][3] === 1 ? 100 : 0) + bucketOf(radius);
+      if (stars[i][2] < 1.7) {
+        brightIds.push(i);
+      }
+      drawOrder.push(i);
+    }
     drawOrder.sort(function (a, b) {
-      return stars[b][2] - stars[a][2];
+      return starKey[a] - starKey[b] || a - b;
     });
 
     projX = new Float64Array(stars.length);
@@ -473,7 +670,8 @@
       return {
         id: con.id,
         name: con.name,
-        nameEn: con.nameEn,
+        lon: con.lon,
+        lat: con.lat,
         lines: con.lines,
         starIds: ids,
         starIndex: indexOf,
@@ -481,10 +679,30 @@
       };
     });
 
+    var anchor = constellations.filter(function (c) {
+      return c.id === "UMa";
+    })[0];
+    if (!anchor) {
+      anchor = constellations[0];
+    }
+
+    if (anchor) {
+      var lonA = anchor.lon * DEG;
+      var latA = anchor.lat * DEG;
+      defaultTarget = {
+        x: Math.cos(latA) * Math.cos(lonA),
+        y: Math.cos(latA) * Math.sin(lonA),
+        z: Math.sin(latA)
+      };
+    }
+
+    buildGrid();
+    setCamera(defaultTarget);
     ready = true;
   }
 
   resize();
+  updateBasis();
   requestAnimationFrame(frame);
 
   fetch(source)
@@ -494,12 +712,13 @@
       }
       return response.json();
     })
-    .then(prepare)
+    .then(function (raw) {
+      prepare(raw);
+      document.body.classList.add("sky-fullscreen");
+    })
     .catch(function () {
-      failed = true;
       if (hintEl) {
         hintEl.textContent = "Не удалось загрузить карту звёзд";
-        hintEl.classList.add("is-visible");
       }
     });
 })();

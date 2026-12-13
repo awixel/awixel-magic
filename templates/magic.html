@@ -4,38 +4,38 @@
 {% block description %}Магия: вход через Яндекс ID открывает интерактивную карту звёздного неба.{% endblock %}
 
 {% block content %}
-    <section class="magic-section">
-      {% if user %}
-        <div class="sky" id="sky-map"
-             data-src="{{ url_for('static', filename='data/sky.json') }}">
-          <div class="sky-stage">
-            <canvas id="sky-canvas" class="sky-canvas"></canvas>
+    {% if user %}
+      <div class="sky-app" id="sky-map"
+           data-src="{{ url_for('static', filename='data/sky.json') }}">
+        <canvas id="sky-canvas" class="sky-canvas"></canvas>
 
-            <div class="sky-intro">
-              <p class="eyebrow">{{ user.name }} · доступ разрешён</p>
-              <h1 class="sky-title">Звёздное небо</h1>
-              <p class="sky-hint" id="sky-hint">
-                Тяните мышью — небо вращается. Наведите на созвездие,
-                чтобы проявить его линии.
-              </p>
-            </div>
-
-            <div class="sky-label" id="sky-label" aria-live="polite"></div>
-
-            <div class="sky-controls">
-              <button class="sky-btn" type="button" data-sky="zoom-in" aria-label="Приблизить">+</button>
-              <button class="sky-btn" type="button" data-sky="zoom-out" aria-label="Отдалить">−</button>
-              <button class="sky-btn" type="button" data-sky="reset" aria-label="Сбросить вид">⌂</button>
-            </div>
+        <div class="sky-hud">
+          <div class="sky-hud-left">
+            <p class="sky-name">{{ user.name }}</p>
+            <p class="sky-hint" id="sky-hint">
+              Тяните мышь — небо прокручивается. Наведите на созвездие,
+              чтобы проявить линии.
+            </p>
           </div>
-
-          <p class="sky-credit">
-            Каталог звёзд и линии созвездий —
-            <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>,
-            лицензия BSD-3-Clause. Показаны созвездия северного полушария.
-          </p>
+          <div class="sky-hud-right">
+            <button class="sky-btn" type="button" data-sky="zoom-in" aria-label="Приблизить">+</button>
+            <button class="sky-btn" type="button" data-sky="zoom-out" aria-label="Отдалить">−</button>
+            <button class="sky-btn" type="button" data-sky="reset" aria-label="Сбросить вид">⌂</button>
+            <a class="sky-link" href="{{ url_for('index') }}">Главная</a>
+            <a class="sky-link" href="{{ url_for('logout') }}">Выйти</a>
+          </div>
         </div>
-      {% else %}
+
+        <div class="sky-label" id="sky-label" aria-live="polite"></div>
+
+        <p class="sky-credit">
+          Каталог звёзд и линии созвездий —
+          <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>,
+          BSD-3-Clause · северное полушарие
+        </p>
+      </div>
+    {% else %}
+      <section class="magic-section">
         <div class="magic-gate">
           <span class="gate-mark" aria-hidden="true">✦</span>
           <h1 class="magic-title">Магия</h1>
@@ -53,10 +53,12 @@
             </p>
           {% endif %}
         </div>
-      {% endif %}
-    </section>
+      </section>
+    {% endif %}
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/sky.js') }}"></script>
+  {% if user %}
+    <script src="{{ url_for('static', filename='js/sky.js') }}"></script>
+  {% endif %}
 {% endblock %}
