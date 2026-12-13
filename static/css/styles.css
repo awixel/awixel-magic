@@ -622,7 +622,10 @@ body.sky-fullscreen .skip-link {
   margin: 0;
   font-size: .68rem;
   color: #5d7595;
-  white-space: nowrap;
+  max-width: min(92vw, 760px);
+  text-align: center;
+  line-height: 1.4;
+  white-space: normal;
   pointer-events: none;
 }
 .sky-credit a {

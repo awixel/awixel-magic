@@ -1,0 +1,24 @@
+Constellation figures (the lines connecting stars) in static/data/sky.json
+are derived from the Stellarium sky culture "Western (Sky & Telescope)".
+
+Source:
+  https://github.com/Stellarium/stellarium-skycultures/tree/master/western_SnT
+
+Authors (as listed in that sky culture):
+  Paul Krizak and Jonathan E. Piskor
+  Rework by Stellarium Team
+
+Based on constellation figures by Sky & Telescope:
+  https://skyandtelescope.org
+
+License:
+  CC BY-SA 2.0 — https://creativecommons.org/licenses/by-sa/2.0/
+
+Changes made for this project:
+  The HIP star numbers from the sky culture's index.json were converted to
+  indices into the reduced star list used by the web map, and the figures
+  were filtered to the 36 constellations whose centre lies in the northern
+  celestial hemisphere.
+
+Star positions and magnitudes in static/data/sky.json come from the
+d3-celestial dataset, see LICENSE-d3-celestial.txt.
