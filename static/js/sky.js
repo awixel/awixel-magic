@@ -19,7 +19,7 @@
   var DEFAULT_FOV = 90;
   var MIN_FOV = 35;
   var MAX_FOV = 140;
-  var MAX_ALT = 84 * DEG;
+  var MAX_ALT = 80 * DEG;
   var HOVER_RADIUS = 16;
 
   var stars = [];
@@ -39,6 +39,10 @@
   var cy = 0;
   var focal = 1;
 
+  var yaw = 0;
+  var pitch = 0;
+  var defaultYaw = 0;
+  var defaultPitch = 0;
   var camX = 1;
   var camY = 0;
   var camZ = 0;
@@ -71,11 +75,6 @@
     return value < min ? min : value > max ? max : value;
   }
 
-  function normalize(x, y, z) {
-    var len = Math.sqrt(x * x + y * y + z * z) || 1;
-    return { x: x / len, y: y / len, z: z / len };
-  }
-
   function resize() {
     var rect = canvas.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -94,55 +93,38 @@
   }
 
   function updateBasis() {
-    var rx = -camY;
-    var ry = camX;
-    var rz = 0;
-    var len = Math.sqrt(rx * rx + ry * ry);
+    var cp = Math.cos(pitch);
+    camX = cp * Math.cos(yaw);
+    camY = cp * Math.sin(yaw);
+    camZ = Math.sin(pitch);
+
+    var len = Math.sqrt(camX * camX + camY * camY);
     if (len < 1e-6) {
-      rx = 1;
-      ry = 0;
-      rz = 0;
-      len = 1;
+      rightX = 1;
+      rightY = 0;
+      rightZ = 0;
+    } else {
+      rightX = -camY / len;
+      rightY = camX / len;
+      rightZ = 0;
     }
-    rightX = rx / len;
-    rightY = ry / len;
-    rightZ = rz / len;
 
     upX = camY * rightZ - camZ * rightY;
     upY = camZ * rightX - camX * rightZ;
     upZ = camX * rightY - camY * rightX;
   }
 
-  function rotateCamera(axisX, axisY, axisZ, angle) {
-    var c = Math.cos(angle);
-    var s = Math.sin(angle);
-    var dot = camX * axisX + camY * axisY + camZ * axisZ;
-    var crossX = axisY * camZ - axisZ * camY;
-    var crossY = axisZ * camX - axisX * camZ;
-    var crossZ = axisX * camY - axisY * camX;
-    camX = camX * c + crossX * s + axisX * dot * (1 - c);
-    camY = camY * c + crossY * s + axisY * dot * (1 - c);
-    camZ = camZ * c + crossZ * s + axisZ * dot * (1 - c);
-    var norm = normalize(camX, camY, camZ);
-    camX = norm.x;
-    camY = norm.y;
-    camZ = norm.z;
-  }
-
   function spinHorizontal(angle) {
-    rotateCamera(0, 0, 1, angle);
+    yaw += angle;
+    if (yaw > Math.PI) {
+      yaw -= Math.PI * 2;
+    } else if (yaw < -Math.PI) {
+      yaw += Math.PI * 2;
+    }
   }
 
   function spinVertical(angle) {
-    if (!angle) {
-      return;
-    }
-    var alt = Math.asin(clamp(camZ, -1, 1));
-    var next = clamp(alt + angle, -MAX_ALT, MAX_ALT);
-    var delta = next - alt;
-    if (delta) {
-      rotateCamera(rightX, rightY, rightZ, delta);
-    }
+    pitch = clamp(pitch + angle, -MAX_ALT, MAX_ALT);
   }
 
   function projectAll() {
@@ -333,7 +315,7 @@
       var mag = stars[i][2];
       var member = stars[i][3] === 1;
       var r = starRadius(mag, member);
-      var alpha = member ? 0.9 + 0.1 * Math.sin(t * 1.5 + i) : 0.5;
+      var alpha = member ? 0.9 + 0.1 * Math.sin(t * 1.5 + i) : 0.4;
       if (member) {
         var glow = ctx.createRadialGradient(projX[i], projY[i], 0, projX[i], projY[i], r * 5);
         glow.addColorStop(0, "rgba(224,238,255,.55)");
@@ -560,7 +542,8 @@
   );
 
   function resetView() {
-    setCamera(defaultTarget);
+    yaw = defaultYaw;
+    pitch = defaultPitch;
     fovTarget = DEFAULT_FOV;
     speedX = 0;
     speedY = 0;
@@ -590,16 +573,6 @@
     if (hintEl && !hintEl.classList.contains("is-hidden")) {
       hintEl.classList.add("is-hidden");
     }
-  }
-
-  var defaultTarget = { x: 1, y: 0, z: 0 };
-
-  function setCamera(target) {
-    var n = normalize(target.x, target.y, target.z);
-    camX = n.x;
-    camY = n.y;
-    camZ = n.z;
-    updateBasis();
   }
 
   function buildGrid() {
@@ -691,17 +664,14 @@
     }
 
     if (anchor) {
-      var lonA = anchor.lon * DEG;
-      var latA = anchor.lat * DEG;
-      defaultTarget = {
-        x: Math.cos(latA) * Math.cos(lonA),
-        y: Math.cos(latA) * Math.sin(lonA),
-        z: Math.sin(latA)
-      };
+      defaultYaw = anchor.lon * DEG;
+      defaultPitch = clamp(anchor.lat * DEG, -MAX_ALT, MAX_ALT);
     }
 
     buildGrid();
-    setCamera(defaultTarget);
+    yaw = defaultYaw;
+    pitch = defaultPitch;
+    updateBasis();
     ready = true;
   }
 
