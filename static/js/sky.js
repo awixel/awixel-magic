@@ -316,8 +316,8 @@
         pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch + velocityY));
         velocityX *= 0.95;
         velocityY *= 0.95;
-      } else if (now - lastInteractionAt > 3200) {
-        yaw += 0.0022;
+      } else if (!hovered && now - lastInteractionAt > 3200) {
+        yaw += 0.0008;
       }
     }
 
