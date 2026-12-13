@@ -677,7 +677,7 @@
     buildHemiViews();
     setHemiDefaults();
     buildGrid();
-    setHemisphere("north");
+    setHemisphere(hemi);
     ready = true;
   }
 
@@ -726,6 +726,10 @@
     }
     hemi = name;
     hemiBit = name === "north" ? 1 : 2;
+    if (!hemiKey) {
+      updateHemiButtons();
+      return;
+    }
     starKey = hemiKey[name];
     drawOrder = hemiOrder[name];
     constellations = constellationsAll.filter(function (c) {
