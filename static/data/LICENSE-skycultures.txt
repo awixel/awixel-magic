@@ -16,9 +16,9 @@ License:
 
 Changes made for this project:
   The HIP star numbers from the sky culture's index.json were converted to
-  indices into the reduced star list used by the web map, and the figures
-  were filtered to the 36 constellations whose centre lies in the northern
-  celestial hemisphere.
+  indices into the reduced star list used by the web map. All 88
+  constellations are kept, and each one is tagged as northern or southern
+  by the position of the centre of its figure.
 
 Star positions and magnitudes in static/data/sky.json come from the
 d3-celestial dataset, see LICENSE-d3-celestial.txt.

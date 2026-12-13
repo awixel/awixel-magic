@@ -28,7 +28,16 @@
   var starKey = null;
   var brightIds = [];
   var TAU = Math.PI * 2;
+  var constellationsAll = [];
   var constellations = [];
+  var hemi = "north";
+  var hemiBit = 1;
+  var hemiKey = null;
+  var hemiOrder = null;
+  var hemiDefaults = {
+    north: { yaw: 0, pitch: 0 },
+    south: { yaw: 0, pitch: 0 }
+  };
   var grid = [];
 
   var ready = false;
@@ -41,8 +50,6 @@
 
   var yaw = 0;
   var pitch = 0;
-  var defaultYaw = 0;
-  var defaultPitch = 0;
   var camX = 1;
   var camY = 0;
   var camZ = 0;
@@ -313,7 +320,7 @@
         continue;
       }
       var mag = stars[i][2];
-      var member = stars[i][3] === 1;
+      var member = (stars[i][3] & hemiBit) !== 0;
       var r = starRadius(mag, member);
       var alpha = member ? 0.9 + 0.1 * Math.sin(t * 1.5 + i) : 0.4;
       if (member) {
@@ -542,8 +549,8 @@
   );
 
   function resetView() {
-    yaw = defaultYaw;
-    pitch = defaultPitch;
+    yaw = hemiDefaults[hemi].yaw;
+    pitch = hemiDefaults[hemi].pitch;
     fovTarget = DEFAULT_FOV;
     speedX = 0;
     speedY = 0;
@@ -554,6 +561,24 @@
   var zoomIn = document.querySelector('[data-sky="zoom-in"]');
   var zoomOut = document.querySelector('[data-sky="zoom-out"]');
   var resetBtn = document.querySelector('[data-sky="reset"]');
+  var hemiButtons = document.querySelectorAll("[data-hemi]");
+
+  function updateHemiButtons() {
+    for (var b = 0; b < hemiButtons.length; b++) {
+      var btn = hemiButtons[b];
+      var active = btn.getAttribute("data-hemi") === hemi;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+  }
+
+  for (var hb = 0; hb < hemiButtons.length; hb++) {
+    (function (btn) {
+      btn.addEventListener("click", function () {
+        setHemisphere(btn.getAttribute("data-hemi"));
+      });
+    })(hemiButtons[hb]);
+  }
 
   if (zoomIn) {
     zoomIn.addEventListener("click", function () {
@@ -603,8 +628,6 @@
   function prepare(raw) {
     stars = raw.stars;
     starsVec = new Float64Array(stars.length * 3);
-    starKey = new Int16Array(stars.length);
-    drawOrder = [];
     brightIds = [];
     for (var i = 0; i < stars.length; i++) {
       var lon = stars[i][0] * DEG;
@@ -612,22 +635,16 @@
       starsVec[i * 3] = Math.cos(lat) * Math.cos(lon);
       starsVec[i * 3 + 1] = Math.cos(lat) * Math.sin(lon);
       starsVec[i * 3 + 2] = Math.sin(lat);
-      var radius = starRadius(stars[i][2], stars[i][3] === 1);
-      starKey[i] = (stars[i][3] === 1 ? 100 : 0) + bucketOf(radius);
       if (stars[i][2] < 1.7) {
         brightIds.push(i);
       }
-      drawOrder.push(i);
     }
-    drawOrder.sort(function (a, b) {
-      return starKey[a] - starKey[b] || a - b;
-    });
 
     projX = new Float64Array(stars.length);
     projY = new Float64Array(stars.length);
     projZ = new Float64Array(stars.length);
 
-    constellations = raw.constellations.map(function (con) {
+    constellationsAll = raw.constellations.map(function (con) {
       var ids = [];
       var seen = {};
       con.lines.forEach(function (line) {
@@ -647,6 +664,7 @@
       return {
         id: con.id,
         name: con.name,
+        hem: con.hem,
         lon: con.lon,
         lat: con.lat,
         lines: con.lines,
@@ -656,24 +674,78 @@
       };
     });
 
-    var anchor = constellations.filter(function (c) {
-      return c.id === "UMa";
-    })[0];
-    if (!anchor) {
-      anchor = constellations[0];
-    }
-
-    if (anchor) {
-      defaultYaw = anchor.lon * DEG;
-      defaultPitch = clamp(anchor.lat * DEG, -MAX_ALT, MAX_ALT);
-    }
-
+    buildHemiViews();
+    setHemiDefaults();
     buildGrid();
-    yaw = defaultYaw;
-    pitch = defaultPitch;
-    updateBasis();
+    setHemisphere("north");
     ready = true;
   }
+
+  function buildHemiViews() {
+    hemiKey = {
+      north: new Int16Array(stars.length),
+      south: new Int16Array(stars.length)
+    };
+    hemiOrder = { north: [], south: [] };
+    ["north", "south"].forEach(function (name) {
+      var bit = name === "north" ? 1 : 2;
+      var keys = hemiKey[name];
+      var order = hemiOrder[name];
+      for (var i = 0; i < stars.length; i++) {
+        var member = (stars[i][3] & bit) !== 0;
+        keys[i] = (member ? 100 : 0) + bucketOf(starRadius(stars[i][2], member));
+        order.push(i);
+      }
+      order.sort(function (a, b) {
+        return keys[a] - keys[b] || a - b;
+      });
+    });
+  }
+
+  function setHemiDefaults() {
+    var preferred = { north: "UMa", south: "Cru" };
+    ["north", "south"].forEach(function (name) {
+      var anchor = constellationsAll.filter(function (c) {
+        return c.id === preferred[name];
+      })[0];
+      if (!anchor) {
+        anchor = constellationsAll.filter(function (c) {
+          return c.hem === name;
+        })[0];
+      }
+      if (anchor) {
+        hemiDefaults[name].yaw = anchor.lon * DEG;
+        hemiDefaults[name].pitch = clamp(anchor.lat * DEG, -MAX_ALT, MAX_ALT);
+      }
+    });
+  }
+
+  function setHemisphere(name) {
+    if (name !== "north" && name !== "south") {
+      return;
+    }
+    hemi = name;
+    hemiBit = name === "north" ? 1 : 2;
+    starKey = hemiKey[name];
+    drawOrder = hemiOrder[name];
+    constellations = constellationsAll.filter(function (c) {
+      return c.hem === name;
+    });
+    hovered = null;
+    pointerX = -1;
+    pointerY = -1;
+    speedX = 0;
+    speedY = 0;
+    yaw = hemiDefaults[name].yaw;
+    pitch = hemiDefaults[name].pitch;
+    fovTarget = DEFAULT_FOV;
+    updateBasis();
+    if (labelEl) {
+      labelEl.classList.remove("is-visible");
+    }
+    updateHemiButtons();
+  }
+
 
   resize();
   updateBasis();

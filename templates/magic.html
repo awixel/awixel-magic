@@ -11,10 +11,15 @@
 
         <div class="sky-hud">
           <div class="sky-hud-left">
-            <p class="sky-name">{{ user.name }}</p>
+            <div class="sky-switch" role="group" aria-label="Полушарие">
+              <button class="sky-switch-btn is-active" type="button"
+                      data-hemi="north" aria-pressed="true">Северное</button>
+              <button class="sky-switch-btn" type="button"
+                      data-hemi="south" aria-pressed="false">Южное</button>
+            </div>
             <p class="sky-hint" id="sky-hint">
               Тяните мышь — небо прокручивается. Наведите на созвездие,
-              чтобы проявить линии.
+              чтобы проявить линии. Слева сверху — выбор полушария.
             </p>
           </div>
           <div class="sky-hud-right">
@@ -32,7 +37,7 @@
           Звёзды — <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>
           (BSD-3-Clause), фигуры созвездий —
           <a href="https://github.com/Stellarium/stellarium-skycultures/tree/master/western_SnT">Stellarium / Sky&nbsp;&amp;&nbsp;Telescope</a>
-          (CC BY-SA 2.0) · северное полушарие
+          (CC BY-SA 2.0) · оба полушария
         </p>
       </div>
     {% else %}
