@@ -1,79 +1,39 @@
 {% extends "base.html" %}
 
 {% block title %}Магия · Елагин Антон{% endblock %}
-{% block description %}Магия: вход через Яндекс ID открывает кое-что прикольное.{% endblock %}
+{% block description %}Магия: вход через Яндекс ID открывает интерактивную карту звёздного неба.{% endblock %}
 
 {% block content %}
     <section class="magic-section">
       {% if user %}
-        <div class="mirror" id="mirror"
-             data-bundle="{{ url_for('static', filename='vendor/mediapipe/vision_bundle.mjs') }}"
-             data-wasm="{{ url_for('static', filename='vendor/mediapipe/wasm') }}"
-             data-model="{{ url_for('static', filename='models/face_landmarker.task') }}">
-          <header class="mirror-head">
-            <p class="eyebrow">{{ user.name }} · доступ разрешён</p>
-            <h1 class="magic-title">Улыбнитесь</h1>
-            <p class="magic-lead">
-              Улыбка запускает фейерверк. Видео остаётся в браузере: мы его
-              никуда не отправляем и не записываем.
-            </p>
-          </header>
+        <div class="sky" id="sky-map"
+             data-src="{{ url_for('static', filename='data/sky.json') }}">
+          <div class="sky-stage">
+            <canvas id="sky-canvas" class="sky-canvas"></canvas>
 
-          <div class="mirror-stage" id="mirror-stage">
-            <video id="mirror-video" class="mirror-video" autoplay playsinline muted></video>
-            <canvas id="mirror-fireworks" class="mirror-fireworks"></canvas>
-            <div class="mirror-overlay" id="mirror-overlay">
-              <button id="mirror-start" class="btn btn-brand btn-magic-login" type="button">
-                Включить камеру <span aria-hidden="true">✦</span>
-              </button>
-              <p class="mirror-status" id="mirror-status">
-                Браузер спросит разрешение — это нормально
+            <div class="sky-intro">
+              <p class="eyebrow">{{ user.name }} · доступ разрешён</p>
+              <h1 class="sky-title">Звёздное небо</h1>
+              <p class="sky-hint" id="sky-hint">
+                Тяните мышью — небо вращается. Наведите на созвездие,
+                чтобы проявить его линии.
               </p>
             </div>
-            <span class="mirror-badge" id="mirror-face" hidden>лицо в кадре</span>
-          </div>
 
-          <div class="magic-actions">
-            <button id="mirror-manual" class="btn btn-ghost" type="button">Показать фейерверк</button>
-            <button id="mirror-stop" class="btn btn-ghost" type="button" hidden>Выключить камеру</button>
-            <a class="btn btn-ghost" href="{{ url_for('logout') }}">Выйти</a>
-          </div>
+            <div class="sky-label" id="sky-label" aria-live="polite"></div>
 
-          <section class="reward" id="mirror-reward" hidden>
-            <p class="eyebrow">Фейерверк в вашу честь</p>
-            <h2 class="magic-title magic-title-small">Вот и прикольное</h2>
-
-            <article class="passport" aria-label="Ваша карточка">
-              <div class="passport-photo">
-                {% if user.avatar %}
-                  <img src="{{ user.avatar }}" alt="Аватар {{ user.name }}" referrerpolicy="no-referrer">
-                {% else %}
-                  <span class="passport-initials" aria-hidden="true">{{ user.name[:1] }}</span>
-                {% endif %}
-              </div>
-              <div class="passport-body">
-                <p class="passport-label">Владелец</p>
-                <p class="passport-name">{{ user.name }}</p>
-                <p class="passport-title">{{ title }}</p>
-                <dl class="passport-meta">
-                  <div>
-                    <dt>Выдан</dt>
-                    <dd>{{ issued|ru_date }}</dd>
-                  </div>
-                  <div>
-                    <dt>Номер</dt>
-                    <dd>{{ number }}</dd>
-                  </div>
-                </dl>
-              </div>
-              <div class="passport-sigil" aria-hidden="true">{{ sigil|safe }}</div>
-            </article>
-
-            <div class="magic-actions">
-              <button id="another-title" class="btn btn-brand" type="button">Другой титул</button>
-              <a class="btn btn-ghost" href="{{ url_for('magic_card', seed=seed) }}">Скачать SVG</a>
+            <div class="sky-controls">
+              <button class="sky-btn" type="button" data-sky="zoom-in" aria-label="Приблизить">+</button>
+              <button class="sky-btn" type="button" data-sky="zoom-out" aria-label="Отдалить">−</button>
+              <button class="sky-btn" type="button" data-sky="reset" aria-label="Сбросить вид">⌂</button>
             </div>
-          </section>
+          </div>
+
+          <p class="sky-credit">
+            Каталог звёзд и линии созвездий —
+            <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>,
+            лицензия BSD-3-Clause. Показаны созвездия северного полушария.
+          </p>
         </div>
       {% else %}
         <div class="magic-gate">
@@ -98,7 +58,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/fireworks.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/magic.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/mirror.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/sky.js') }}"></script>
 {% endblock %}

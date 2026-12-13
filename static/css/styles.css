@@ -498,224 +498,119 @@ h1 { font-size: clamp(3.2rem, 8vw, 6.4rem); line-height: .95; margin: 0 0 1.4rem
 }
 .magic-note-fine { margin-top: .4rem; opacity: .85; }
 
-.passport {
+.sky {
+  display: grid;
+  gap: .9rem;
+}
+.sky-stage {
   position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: clamp(1rem, 3vw, 2rem);
-  align-items: center;
-  max-width: 46rem;
-  padding: clamp(1.2rem, 3vw, 2rem);
-  border: 1px solid var(--soft-line);
-  border-radius: 1.2rem;
-  background:
-    radial-gradient(130% 150% at 100% 0%, var(--soft) 0%, transparent 55%),
-    var(--surface);
-  box-shadow: var(--shadow);
+  height: min(76vh, 720px);
+  min-height: 420px;
+  border-radius: 1.4rem;
   overflow: hidden;
-  animation: passport-in 700ms cubic-bezier(.2, .7, .2, 1) both;
-}
-.passport::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent,
-    transparent 13px,
-    var(--dot) 13px,
-    var(--dot) 14px
-  );
-  opacity: .6;
-  pointer-events: none;
-}
-.passport > * { position: relative; }
-.passport-photo img,
-.passport-initials {
-  display: grid;
-  place-items: center;
-  width: clamp(84px, 14vw, 124px);
-  aspect-ratio: 1;
-  border: 2px solid var(--soft-line);
-  border-radius: 50%;
-  object-fit: cover;
-}
-.passport-initials {
-  background: var(--soft);
-  color: var(--accent);
-  font-size: 2.2rem;
-  font-weight: 750;
-}
-.passport-label {
-  margin: 0 0 .25rem;
-  color: var(--muted);
-  font: .7rem ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-.passport-name {
-  margin: 0;
-  font-size: clamp(1.35rem, 3vw, 2rem);
-  font-weight: 750;
-  letter-spacing: -.03em;
-  line-height: 1.1;
-}
-.passport-title {
-  margin: .25rem 0 1rem;
-  color: var(--accent);
-  font-weight: 650;
-}
-.passport-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.6rem;
-  margin: 0;
-}
-.passport-meta dt {
-  color: var(--muted);
-  font: .68rem ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-.passport-meta dd { margin: .1rem 0 0; font-size: .95rem; }
-.passport-sigil {
-  width: clamp(78px, 12vw, 120px);
-  color: var(--accent);
-  opacity: .9;
-}
-.passport-sigil svg { display: block; width: 100%; height: auto; }
-
-.magic-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .6rem;
-  margin-top: 1.6rem;
-}
-.magic-actions .btn {
-  padding: .6rem 1rem;
-  border-radius: .6rem;
-  font-weight: 650;
-}
-
-@keyframes passport-in {
-  from { opacity: 0; transform: translateY(18px) scale(.97); }
-  to { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .passport { animation: none; }
-}
-
-@media (max-width: 575.98px) {
-  .passport { grid-template-columns: auto 1fr; }
-  .passport-sigil { display: none; }
-}
-
-.mirror {
-  display: grid;
-  gap: 1.2rem;
-}
-.mirror-head .magic-lead { max-width: 58ch; }
-
-.mirror-stage {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  border-radius: 1.2rem;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 38%, #1b2634, #070c12 72%);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
+  background: #05070d;
+  touch-action: none;
 }
-.mirror-video {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
+.sky-canvas {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1);
-  opacity: 0;
-  transition: opacity .45s ease;
+  cursor: grab;
 }
-.mirror-stage.is-live .mirror-video { opacity: 1; }
+.sky-canvas:active { cursor: grabbing; }
 
-.mirror-fireworks {
+.sky-intro {
   position: absolute;
-  inset: 0;
-  z-index: 3;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.mirror-overlay {
-  position: absolute;
-  inset: 0;
   z-index: 2;
+  inset-block-start: clamp(1rem, 3vh, 2rem);
+  inset-inline-start: clamp(1rem, 3vw, 2rem);
+  max-width: 30rem;
+  pointer-events: none;
+  color: #e8f0fc;
+}
+.sky-intro .eyebrow { color: #9db6d6; }
+.sky-title {
+  margin: .2rem 0 .5rem;
+  font-size: clamp(1.6rem, 1.1rem + 2vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -.02em;
+}
+.sky-hint {
+  margin: 0;
+  font-size: .92rem;
+  color: #a9bdd6;
+  transition: opacity .5s ease;
+}
+.sky-hint.is-hidden { opacity: 0; }
+
+.sky-label {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 3;
+  padding: .3rem .7rem;
+  border-radius: 999px;
+  font-size: .9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #eaf4ff;
+  background: rgb(12 22 38 / 72%);
+  border: 1px solid rgb(120 170 240 / 35%);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+.sky-label.is-visible { opacity: 1; }
+
+.sky-controls {
+  position: absolute;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+  z-index: 3;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: .9rem;
-  padding: 1.4rem;
-  text-align: center;
-  background: radial-gradient(circle at 50% 45%, rgb(6 12 20 / 35%), rgb(6 12 20 / 62%));
+  gap: .45rem;
 }
-.mirror-status {
-  margin: 0;
-  max-width: 34ch;
-  font-size: .92rem;
-  color: #cfdae8;
-}
-
-.mirror-badge {
-  position: absolute;
-  z-index: 4;
-  inset-block-start: 1rem;
-  inset-inline-start: 1rem;
-  padding: .28rem .65rem;
-  border-radius: 999px;
-  font: .68rem ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: #bff2cd;
-  background: rgb(14 34 22 / 72%);
-  border: 1px solid rgb(140 230 170 / 32%);
+.sky-btn {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: .7rem;
+  border: 1px solid rgb(130 170 230 / 30%);
+  background: rgb(12 22 38 / 70%);
+  color: #dce9fb;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
   backdrop-filter: blur(6px);
+  transition: background .2s ease, border-color .2s ease;
+}
+.sky-btn:hover {
+  background: rgb(24 42 68 / 85%);
+  border-color: rgb(150 195 255 / 55%);
 }
 
-.mirror-stage.is-burst::after {
-  content: "";
-  z-index: 5;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 52%, rgb(255 255 255 / 42%), transparent 62%);
-  animation: mirror-flash 520ms ease-out both;
+.sky-credit {
+  margin: 0;
+  font-size: .78rem;
+  color: var(--muted);
 }
+.sky-credit a { color: var(--accent); }
 
-.reward {
-  margin-top: 2.2rem;
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity .5s ease, transform .5s ease;
-}
-.reward.is-shown {
-  opacity: 1;
-  transform: none;
-}
-.magic-title-small { font-size: clamp(1.25rem, 1rem + .9vw, 1.75rem); }
-
-@keyframes mirror-flash {
-  from { opacity: 1; }
-  to { opacity: 0; }
+@media (max-width: 640px) {
+  .sky-stage {
+    height: 68vh;
+    min-height: 380px;
+  }
+  .sky-intro { max-width: 16rem; }
+  .sky-hint { font-size: .82rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reward { transition: none; }
-  .mirror-stage.is-burst::after { animation: none; }
-}
-
-@media (max-width: 640px) {
-  .mirror-stage { aspect-ratio: 3 / 4; }
+  .sky-hint,
+  .sky-label { transition: none; }
 }
