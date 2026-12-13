@@ -6,7 +6,8 @@
 {% block content %}
     {% if user %}
       <div class="sky-app" id="sky-map"
-           data-src="{{ url_for('static', filename='data/sky.json') }}">
+           data-src="{{ url_for('static', filename='data/sky.json') }}"
+           data-info="{{ url_for('static', filename='data/constellation-info.json') }}">
         <canvas id="sky-canvas" class="sky-canvas"></canvas>
 
         <div class="sky-hud">
@@ -32,6 +33,15 @@
         </div>
 
         <div class="sky-label" id="sky-label" aria-live="polite"></div>
+
+        <aside class="sky-info" id="sky-info" aria-live="polite">
+          <p class="sky-info-kicker">Созвездие</p>
+          <p class="sky-info-title">
+            <span id="sky-info-name"></span>
+            <span class="sky-info-en" id="sky-info-en"></span>
+          </p>
+          <p class="sky-info-text" id="sky-info-text"></p>
+        </aside>
 
         <p class="sky-credit">
           Звёзды — <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>
