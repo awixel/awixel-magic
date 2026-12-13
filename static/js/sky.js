@@ -13,7 +13,13 @@
   var ctx = canvas.getContext("2d");
   var labelEl = document.getElementById("sky-label");
   var hintEl = document.getElementById("sky-hint");
+  var infoEl = document.getElementById("sky-info");
+  var infoNameEl = document.getElementById("sky-info-name");
+  var infoEnEl = document.getElementById("sky-info-en");
+  var infoTextEl = document.getElementById("sky-info-text");
   var source = root.getAttribute("data-src");
+  var infoSource = root.getAttribute("data-info");
+  var constellationInfo = {};
 
   var DEG = Math.PI / 180;
   var DEFAULT_FOV = 90;
@@ -77,6 +83,7 @@
   var speedY = 0;
   var hovered = null;
   var hoveredLabel = "";
+  var infoShown = "";
 
   function clamp(value, min, max) {
     return value < min ? min : value > max ? max : value;
@@ -453,6 +460,33 @@
     labelEl.classList.add("is-visible");
   }
 
+  function updateInfo(con) {
+    if (!infoEl) {
+      return;
+    }
+    var id = con ? con.id : "";
+    if (id === infoShown) {
+      return;
+    }
+    infoShown = id;
+    var text = id ? constellationInfo[id] : "";
+    if (!text) {
+      infoEl.classList.remove("is-visible");
+      return;
+    }
+    if (infoNameEl) {
+      infoNameEl.textContent = con.name;
+    }
+    if (infoEnEl) {
+      infoEnEl.textContent = con.nameEn || "";
+    }
+    if (infoTextEl) {
+      infoTextEl.textContent = text;
+    }
+    infoEl.classList.add("is-visible");
+    hideHint();
+  }
+
   function frame() {
     requestAnimationFrame(frame);
     if (!ready) {
@@ -476,10 +510,11 @@
     drawBackground();
     projectAll();
     drawGrid();
-    hovered = dragging ? hovered : hitTest();
+    hovered = dragging ? null : hitTest();
     drawStars();
     var anchor = hovered ? drawHovered(hovered) : null;
     updateLabel(hovered, anchor);
+    updateInfo(hovered);
   }
 
   function pointerMove(event) {
@@ -747,6 +782,10 @@
     if (labelEl) {
       labelEl.classList.remove("is-visible");
     }
+    if (infoEl) {
+      infoEl.classList.remove("is-visible");
+    }
+    infoShown = "";
     updateHemiButtons();
   }
 
@@ -754,6 +793,18 @@
   resize();
   updateBasis();
   requestAnimationFrame(frame);
+
+  if (infoSource) {
+    fetch(infoSource)
+      .then(function (response) {
+        return response.ok ? response.json() : {};
+      })
+      .then(function (map) {
+        constellationInfo = map || {};
+        infoShown = "";
+      })
+      .catch(function () {});
+  }
 
   fetch(source)
     .then(function (response) {
