@@ -305,8 +305,8 @@
         member = key >= 100;
         bucket = key % 100;
         radius = bucket / 2;
-        ctx.fillStyle = member ? "#f2f8ff" : "#c4d8f2";
-        ctx.globalAlpha = member ? 1 : 0.72;
+        ctx.fillStyle = member ? "#f4f9ff" : "#8fa8c6";
+        ctx.globalAlpha = member ? 1 : 0.32;
         ctx.beginPath();
       }
       radius = (key % 100) / 2;
@@ -331,19 +331,23 @@
         continue;
       }
       var mag = stars[i][2];
-      var r = starRadius(mag, stars[i][3] === 1);
-      var alpha = 0.9 + 0.1 * Math.sin(t * 1.5 + i);
-      var glow = ctx.createRadialGradient(projX[i], projY[i], 0, projX[i], projY[i], r * 4.5);
-      glow.addColorStop(0, "rgba(220,236,255,.5)");
-      glow.addColorStop(1, "rgba(220,236,255,0)");
+      var member = stars[i][3] === 1;
+      var r = starRadius(mag, member);
+      var alpha = member ? 0.9 + 0.1 * Math.sin(t * 1.5 + i) : 0.5;
+      if (member) {
+        var glow = ctx.createRadialGradient(projX[i], projY[i], 0, projX[i], projY[i], r * 5);
+        glow.addColorStop(0, "rgba(224,238,255,.55)");
+        glow.addColorStop(1, "rgba(224,238,255,0)");
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(projX[i], projY[i], r * 5, 0, TAU);
+        ctx.fill();
+      }
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = glow;
+      ctx.fillStyle = member ? "#fdfeff" : "#c9d8ea";
       ctx.beginPath();
-      ctx.arc(projX[i], projY[i], r * 4.5, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = stars[i][3] === 1 ? "#fbfdff" : "#dbe9fb";
-      ctx.beginPath();
-      ctx.arc(projX[i], projY[i], r, 0, TAU);
+      ctx.arc(projX[i], projY[i], r * (member ? 1 : 0.85), 0, TAU);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
